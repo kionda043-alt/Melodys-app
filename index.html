@@ -229,9 +229,6 @@ img{display:block;max-width:100%}
 .faq summary .ic{color:var(--muted);transition:transform .2s}
 .faq[open] summary .ic{transform:rotate(90deg)}
 .faq p{padding:0 0 16px;color:var(--ink2);font-size:15.5px;line-height:1.55}
-.faq-contact{background:var(--surface);border:1px solid var(--line);border-radius:var(--rc);padding:18px;margin-top:24px;text-align:center}
-.faq-contact b{display:block;font-family:var(--hf);font-size:20px}
-.faq-contact p{color:var(--muted);margin:4px 0 14px}
 
 /* ===== PEDIDO ENVIADO ===== */
 #s-success{text-align:center;padding:60px 28px 30px}
@@ -527,11 +524,6 @@ img{display:block;max-width:100%}
       <details class="faq"><summary>¿Cuánto tardan los esquejes?<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary><p>Están listos en unos 20 días. Se piden de a 5 unidades (<span id="faq-esq5">$50.000</span>) o 10 unidades (<span id="faq-esq10">$80.000</span>).</p></details>
       <details class="faq"><summary>¿Qué es subdividir flores?<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary><p>Al confirmar un pedido con flores podés repartir los gramos entre varias personas, para que cada una reciba su parte separada. Es opcional.</p></details>
       <details class="faq"><summary>¿Qué son las Promos Melodys Fans?<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary><p>Son combos del club a precio especial. En algunas elegís cómo repartir los gramos entre las genéticas disponibles. Tienen cupo mensual.</p></details>
-      <div class="faq-contact" id="faq-contact" style="display:none">
-        <b>¿No encontraste tu respuesta?</b>
-        <p>Escribinos y te respondemos a la brevedad.</p>
-        <a class="btn sec" id="faq-wa" href="#" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.5-4A8 8 0 1 1 8 18.5z"/></svg>Escribir por WhatsApp</a>
-      </div>
     </div>
   </div>
 
@@ -903,7 +895,6 @@ function loadConfig() {
       MEMBRESIAS.forEach(function(m){ MEM_PRECIOS[parseInt(m.gramos)] = parseFloat(m.precio_usd) || 0; });
       refreshMembresiaPrecios();
       aplicarPacks(d[0].precios_packs);
-      aplicarWhatsapp(d[0].whatsapp_club);
       renderMemTile();
     }
   });
@@ -992,16 +983,6 @@ var ICO = {
   play: '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
   pause: '<svg class="ic" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/></svg>'
 };
-/* Número de WhatsApp del club para el botón de Ayuda (solo dígitos, con código de país, ej: 5491112345678).
-   Si queda vacío, el botón no se muestra. */
-var WHATSAPP_CLUB = "";
-function aplicarWhatsapp(n) {
-  n = String(n || "").replace(/\D/g, "");
-  WHATSAPP_CLUB = n;
-  var c = document.getElementById("faq-contact"); if (!c) return;
-  if (n) { document.getElementById("faq-wa").href = "https://wa.me/" + n; c.style.display = "block"; }
-  else { c.style.display = "none"; }
-}
 /* Precios de packs (esquejes y semillas). Si en la configuración no hay nada cargado, valen estos */
 var PACKS = { esquejes: { 5: 50000, 10: 80000 }, semillas: { 5: 25000, 10: 40000, 20: 65000 } };
 function packEsq(u) { return u >= 10 ? PACKS.esquejes[10] : PACKS.esquejes[5]; }
