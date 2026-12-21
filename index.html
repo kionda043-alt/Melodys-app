@@ -864,7 +864,6 @@ function precioDesde() {
 var productos = [];
 var selectedPago = "efectivo";
 var currentSocio = null;
-var RESEND_KEY = "re_87pcRRX8_6MhP6Bqn8iBojupgYGhnnrdk";
 var ADMIN_EMAIL = "melodysfarmarg@gmail.com";
 
 // Modal state
@@ -2380,18 +2379,11 @@ document.addEventListener("keydown", function(e) {
 
 // ===== EMAIL =====
 function sendResendEmail(to, subject, html) {
-  return fetch("https://api.resend.com/emails", {
+  /* Los mails salen por la función enviar-mail de Supabase: la clave de Resend ya no está en la página */
+  return fetch(SB_URL + "/functions/v1/enviar-mail", {
     method: "POST",
-    headers: {
-      "Authorization": "Bearer " + RESEND_KEY,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      from: "Melody's Farm <onboarding@resend.dev>",
-      to: [to],
-      subject: subject,
-      html: html
-    })
+    headers: { "apikey": SB_KEY, "Authorization": "Bearer " + SB_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ to: to, subject: subject, html: html })
   });
 }
 
