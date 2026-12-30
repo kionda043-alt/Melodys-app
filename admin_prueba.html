@@ -567,10 +567,12 @@ html,body{max-width:100%;overflow-x:hidden;}
   <div class="lr">
     <div class="lb-form">
       <h2>Bienvenido</h2>
-      <p>Ingresá tu contraseña para acceder al panel</p>
-      <label class="fl">Contraseña de administrador</label>
-      <input class="fi" type="password" id="lf-pass" placeholder="••••••••••"/>
-      <button class="fbtn" onclick="doLogin()">Ingresar al panel →</button>
+      <p>Ingresá con tu mail y contraseña de administrador</p>
+      <label class="fl" for="lf-mail">Mail</label>
+      <input class="fi" type="email" id="lf-mail" placeholder="tu@mail.com" autocomplete="username" style="margin-bottom:12px"/>
+      <label class="fl" for="lf-pass">Contraseña</label>
+      <input class="fi" type="password" id="lf-pass" placeholder="••••••••••" autocomplete="current-password"/>
+      <button class="fbtn" id="lf-btn" onclick="doLogin()">Ingresar al panel →</button>
       <div class="ferr" id="lf-err"></div>
     </div>
   </div>
@@ -1015,11 +1017,49 @@ html,body{max-width:100%;overflow-x:hidden;}
 <script>
 var SB_URL="https://yktentykedjlasoewedn.supabase.co";
 var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlrdGVudHlrZWRqbGFzb2V3ZWRuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU5MTY1NjksImV4cCI6MjA5MTQ5MjU2OX0.HFD2SZqCw9MMGUVYbF_wTGCkfNcO9PsafCfPptqtApA";
-var ADMIN_PASS="melodys2025";
 var allPedidos=[],allSocios=[],allProductos=[],configData={};
 var currentPedidoId=null,botOpen=false,charts={};
 
-function sb(path,method,body){var opts={method:method||"GET",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json","Prefer":"return=representation"}};if(body)opts.body=JSON.stringify(body);return fetch(SB_URL+"/rest/v1/"+path,opts).then(function(r){return r.json();});}
+/* ===== SESIÓN DEL ADMIN (login seguro de Supabase) ===== */
+var SESION=null,_refrescando=null,SESION_KEY="melodys_admin_sesion";
+function guardarSesion(d){
+  if(d&&d.access_token){SESION={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:d.expires_at||(Math.floor(Date.now()/1000)+(d.expires_in||3600)),uid:(d.user&&d.user.id)||(SESION?SESION.uid:null),email:(d.user&&d.user.email)||(SESION?SESION.email:"")};}
+  else{SESION=null;}
+  try{if(SESION)localStorage.setItem(SESION_KEY,JSON.stringify(SESION));else localStorage.removeItem(SESION_KEY);}catch(e){}
+}
+function leerSesion(){try{var x=JSON.parse(localStorage.getItem(SESION_KEY)||"null");if(x&&x.access_token&&x.refresh_token)SESION=x;}catch(e){}}
+function authPost(q,body,token){
+  return fetch(SB_URL+"/auth/v1/"+q,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+(token||SB_KEY),"Content-Type":"application/json"},body:JSON.stringify(body||{})})
+    .then(function(r){return r.text().then(function(t){var d=null;try{d=t?JSON.parse(t):null;}catch(e){}return{ok:r.ok,status:r.status,data:d};});});
+}
+function refrescarSesion(){
+  if(!SESION)return Promise.resolve(false);
+  if(_refrescando)return _refrescando;
+  _refrescando=authPost("token?grant_type=refresh_token",{refresh_token:SESION.refresh_token}).then(function(r){
+    _refrescando=null;
+    if(r.ok&&r.data&&r.data.access_token){guardarSesion(r.data);return true;}
+    if(r.status===400||r.status===401||r.status===403){guardarSesion(null);mostrarLogin("Tu sesión venció. Ingresá de nuevo.");}
+    return false;
+  },function(){_refrescando=null;return false;});
+  return _refrescando;
+}
+function tokenVigente(){
+  if(!SESION)return Promise.resolve(null);
+  if(SESION.expires_at-Math.floor(Date.now()/1000)>60)return Promise.resolve(SESION.access_token);
+  return refrescarSesion().then(function(){return SESION?SESION.access_token:null;});
+}
+function sbRaw(path,method,body,reintento){
+  return tokenVigente().then(function(tok){
+    var opts={method:method||"GET",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+(tok||SB_KEY),"Content-Type":"application/json","Prefer":"return=representation"}};
+    if(body)opts.body=JSON.stringify(body);
+    return fetch(SB_URL+"/rest/v1/"+path,opts);
+  }).then(function(r){
+    if(r.status===401&&!reintento&&SESION)return refrescarSesion().then(function(ok){return ok?sbRaw(path,method,body,true):r;});
+    return r;
+  });
+}
+function sb(path,method,body){return sbRaw(path,method,body).then(function(r){return r.json();});}
+function rpc(nombre,args){return sbChk("rpc/"+nombre,"POST",args||{});}
 function fmt(n){return typeof n==="number"?n.toLocaleString("es-AR"):"—";}
 function fmtDate(d){if(!d)return"—";var dt=new Date(d);return dt.toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"2-digit"})+" "+dt.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});}
 function fmtDateOnly(d){if(!d)return"—";return fechaLocal(d).toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric"});}
@@ -1046,9 +1086,32 @@ function abrirModal(id){document.getElementById(id).classList.add("on");}
 function eBadge(e){var m={pendiente:"badge by",confirmado:"badge bb",en_envio:"badge bo",entregado:"badge bg"};var l={pendiente:"Pendiente",confirmado:"Confirmado",en_envio:"En envío",entregado:"Entregado"};return'<span class="'+(m[e]||"badge bgr")+'">'+(l[e]||e)+'</span>';}
 function pBadge(p){if(p==="transferencia")return'<span class="ptr">⟳ Transferencia</span>';return'<span class="pef">💵 Efectivo</span>';}
 
-function doLogin(){var p=document.getElementById("lf-pass").value;if(p===ADMIN_PASS){document.getElementById("ls").style.display="none";document.getElementById("app").classList.add("on");init();}else{document.getElementById("lf-err").textContent="Contraseña incorrecta";}}
-function doLogout(){document.getElementById("app").classList.remove("on");document.getElementById("ls").style.display="flex";document.getElementById("lf-pass").value="";document.getElementById("lf-err").textContent="";}
+function entrarAlPanel(){document.getElementById("ls").style.display="none";document.getElementById("app").classList.add("on");init();}
+function mostrarLogin(msg){document.getElementById("app").classList.remove("on");document.getElementById("ls").style.display="flex";document.getElementById("lf-pass").value="";document.getElementById("lf-err").textContent=msg||"";}
+function cerrarSesionServidor(){var t=SESION?SESION.access_token:null;guardarSesion(null);if(t)authPost("logout",{},t).catch(function(){});}
+function doLogin(){
+  var mail=document.getElementById("lf-mail").value.trim().toLowerCase(),p=document.getElementById("lf-pass").value,err=document.getElementById("lf-err"),btn=document.getElementById("lf-btn");
+  if(!mail||!p){err.textContent="Completá mail y contraseña";return;}
+  err.textContent="";btn.disabled=true;
+  function listo(){btn.disabled=false;}
+  authPost("token?grant_type=password",{email:mail,password:p}).then(function(r){
+    if(!r.ok||!r.data||!r.data.access_token){listo();err.textContent=r.status===429?"Demasiados intentos. Esperá un minuto y probá de nuevo.":(r.status===400||r.status===401)?"Mail o contraseña incorrectos":"No se pudo ingresar. Intentá de nuevo.";return;}
+    guardarSesion(r.data);
+    return rpc("admin_entrar").then(function(ok){
+      listo();
+      if(ok!==true){cerrarSesionServidor();err.textContent="Esta cuenta no tiene permiso de administrador.";return;}
+      document.getElementById("lf-pass").value="";entrarAlPanel();
+    });
+  }).catch(function(){listo();err.textContent="Error de conexión. Intentá de nuevo.";});
+}
+function restaurarSesion(){
+  leerSesion();if(!SESION)return;
+  tokenVigente().then(function(tok){if(!tok)return;return rpc("admin_entrar").then(function(ok){if(ok===true)entrarAlPanel();else cerrarSesionServidor();});}).catch(function(){});
+}
+function doLogout(){cerrarSesionServidor();mostrarLogin("");}
 document.getElementById("lf-pass").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin();});
+document.getElementById("lf-mail").addEventListener("keydown",function(e){if(e.key==="Enter")document.getElementById("lf-pass").focus();});
+window.addEventListener("load",restaurarSesion);
 
 var pTitles={general:"General",pedidos:"Pedidos",envios:"Envíos",catalogo:"Catálogo",precios:"Lista de precios",socios:"Socios",contabilidad:"Contabilidad"};
 function toggleSidebar(){var s=document.getElementById("sb"),o=document.getElementById("sb-ov");if(!s)return;var on=s.classList.toggle("on");if(o)o.classList.toggle("on",on);}
@@ -1397,9 +1460,7 @@ var MEMBRESIAS=membresiasDefault();
 function escA(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");}
 /* Igual que sb() pero avisa si Supabase rechaza el cambio */
 function sbChk(path,method,body){
-  var opts={method:method||"GET",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json","Prefer":"return=representation"}};
-  if(body)opts.body=JSON.stringify(body);
-  return fetch(SB_URL+"/rest/v1/"+path,opts).then(function(r){
+  return sbRaw(path,method,body).then(function(r){
     return r.text().then(function(t){
       var d=null;try{d=t?JSON.parse(t):null;}catch(e){}
       if(!r.ok){var m=(d&&(d.message||d.details||d.hint))||("error "+r.status);if(d&&d.code==="23505")m="ya existe otro registro con ese dato ("+m+")";if(d&&d.code==="PGRST204")m="falta una columna en Supabase, corré el SQL de actualización ("+m+")";throw new Error(m);}
