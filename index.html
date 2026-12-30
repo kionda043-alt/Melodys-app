@@ -66,12 +66,15 @@ img{display:block;max-width:100%}
 .shop-hi b{display:block;font-family:var(--hf);font-size:24px;line-height:1.1}
 .shop-hi span{font-size:15px;color:var(--muted)}
 .logout{font-size:14px;font-weight:600;color:var(--muted);padding:7px 12px;border-radius:18px;border:1px solid var(--line)}
-#aviso-confirmado{margin:10px 18px 0;padding:12px 14px;border-radius:var(--rs);background:#E3F2E3;border:1.5px solid var(--verde-cl);cursor:pointer}
-.aviso{display:flex;align-items:center;gap:10px;color:#1F4A24}
-.aviso b{display:block;font-size:16px}
-.aviso span{font-size:14px}
-.aviso .ic{color:var(--verde)}
-.aviso .x{margin-left:auto;width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:#1F4A24}
+#tu-pedido{padding:10px 18px 0}
+.tp{display:block;width:100%;text-align:left;background:var(--surface);border:2px solid var(--verde-cl);border-radius:var(--rc);padding:14px 16px;margin-bottom:10px}
+.tp span,.tp b{display:block}
+.tp .tp-h{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);font-weight:600}
+.tp b{font-family:var(--hf);font-size:23px;line-height:1.2;margin-top:4px}
+.tp .tp-d{font-size:15.5px;margin-top:2px}
+.tp .tp-pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:12px}
+.tp-pasos i{font-style:normal;font-size:12px;text-align:center;color:var(--muted);border-top:7px solid var(--line);border-radius:4px;padding-top:4px;white-space:nowrap}
+.tp-pasos i.on{border-top-color:var(--verde-cl);color:var(--ink);font-weight:700}
 .cat-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 18px 0}
 .cat-tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--rc);padding:10px 12px 14px;text-align:left;display:flex;flex-direction:column}
 .cat-tile .stk{height:112px;background:transparent}
@@ -398,9 +401,8 @@ img{display:block;max-width:100%}
       <button class="logout" onclick="doLogout()">Salir</button>
     </div>
 
-    <div id="aviso-confirmado" onclick="goScreen('pedidos')" style="display:none"></div>
-
     <div id="dash-view">
+      <div id="tu-pedido" style="display:none"></div>
       <div class="cat-tiles">
         <button class="cat-tile" onclick="goCat('flores')"><div class="stk"><img src="cat-flores.webp" alt=""/></div><b>Flores</b><span>Bajas y altas, por gramo</span></button>
         <button class="cat-tile" onclick="goCat('promos')"><div class="stk"><img src="cat-promos.webp" alt=""/></div><b>Promos</b><span>Melodys Fans</span></button>
@@ -467,10 +469,6 @@ img{display:block;max-width:100%}
         <label class="field"><span>Instrucciones de entrega <span class="sub">(opcional)</span></span>
           <textarea class="inst-input" id="input-inst" rows="2" placeholder="Ej: llamar antes, entregar a la tarde"></textarea>
         </label>
-        <label class="field"><span>Email para el aviso de entrega</span>
-          <input class="nombre-input" id="input-email" type="email" placeholder="tucorreo@email.com" autocomplete="email"/>
-          <small>Te avisamos el día que recibís tu pedido.</small>
-        </label>
 
         <div class="pc-h">¿Qué día lo recibís?</div>
         <div id="dia-opts"></div>
@@ -520,7 +518,7 @@ img{display:block;max-width:100%}
       <details class="faq"><summary>¿Cuál es el pedido mínimo?<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary><p>Las flores se piden de a 5 g por genética. El carrito necesita un mínimo de gramos de bajas o de altas, que te avisamos al armar el pedido. Las promos ya cumplen el mínimo.</p></details>
       <details class="faq"><summary>¿Cuánto sale el envío?<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary><p>Los pedidos de menos de 20 g de flores suman un costo de envío, que ves en el carrito antes de confirmar.</p></details>
       <details class="faq"><summary>¿Cómo pago?<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary><p>En efectivo o por transferencia. Si elegís transferencia, los datos aparecen en el carrito y te confirmamos por WhatsApp.</p></details>
-      <details class="faq"><summary>¿Cuándo recibo mi pedido?<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary><p>Al confirmar elegís uno de los días de entrega disponibles. Si dejás tu email, te avisamos el día que llega.</p></details>
+      <details class="faq"><summary>¿Cuándo recibo mi pedido?<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary><p>Al hacer el pedido elegís un día de entrega, si hay disponibles. En el inicio, en «Tu pedido», vas a ver cuándo está confirmado y qué día llega.</p></details>
       <details class="faq"><summary>¿Cuánto tardan los esquejes?<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary><p>Están listos en unos 20 días. Se piden de a 5 unidades (<span id="faq-esq5">$50.000</span>) o 10 unidades (<span id="faq-esq10">$80.000</span>).</p></details>
       <details class="faq"><summary>¿Qué es subdividir flores?<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary><p>Al confirmar un pedido con flores podés repartir los gramos entre varias personas, para que cada una reciba su parte separada. Es opcional.</p></details>
       <details class="faq"><summary>¿Qué son las Promos Melodys Fans?<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></summary><p>Son combos del club a precio especial. En algunas elegís cómo repartir los gramos entre las genéticas disponibles. Tienen cupo mensual.</p></details>
@@ -531,7 +529,7 @@ img{display:block;max-width:100%}
   <div class="screen" id="s-success">
     <img src="logo.png" class="success-logo" alt=""/>
     <div class="success-title">¡Pedido enviado!</div>
-    <div class="success-sub">Lo registramos correctamente. Te escribimos por WhatsApp para coordinar. Podés seguir el estado desde Mi perfil.</div>
+    <div class="success-sub">Lo registramos correctamente. Seguí el estado en el inicio, en «Tu pedido».</div>
     <button class="btn" onclick="volverTienda();goScreen('pedidos')">Ver mis pedidos</button>
     <button class="btn sec" onclick="volverTienda()">Volver a la tienda</button>
   </div>
@@ -2179,11 +2177,9 @@ function enviarPedido() {
     return it;
   });
 
-  // Email del input (o el del socio)
-  var emailInput = document.getElementById("input-email").value.trim();
-  var emailFinal = emailInput || (currentSocio ? (currentSocio.email || null) : null);
+  var emailFinal = currentSocio ? (currentSocio.email || null) : null;
 
-  // Armar instrucciones con email, dia de entrega y subdivision
+  // Armar instrucciones con dia de entrega y subdivision
   var instBase = document.getElementById("input-inst").value.trim();
   var instExtra = [];
   /* El pedido entra siempre: si no hay un día abierto elegido, la entrega queda a confirmar */
@@ -2265,7 +2261,6 @@ function enviarPedido() {
 function volverTienda() {
   document.getElementById("input-nombre").value = "";
   document.getElementById("input-inst").value = "";
-  var em = document.getElementById("input-email"); if (em) em.value = "";
   selectedDia = null; subdivPersonas = [];
   document.querySelectorAll(".dia-opt").forEach(function(x){ x.classList.remove("active"); });
   goScreen("shop");
@@ -2299,6 +2294,7 @@ function entrarConSocio(x, conMusica) {
   renderMemTile();
   loadConfig();
   chequearConfirmados();
+  cargarTuPedido();
   cargarModoMem();
   cargarEstadoMembresia().catch(function(){});
   goDash();
@@ -2593,16 +2589,6 @@ function chequearConfirmados() {
     var nuevos = data.filter(function(p){ return vistos.indexOf(String(p.id)) < 0; });
     var badge = document.getElementById("nav-badge");
     if (badge) { badge.style.display = nuevos.length ? "block" : "none"; badge.textContent = nuevos.length; }
-    var banner = document.getElementById("aviso-confirmado");
-    if (banner) {
-      if (nuevos.length) {
-        banner.style.display = "block";
-        banner.innerHTML = '<div class="aviso">' + ICO.ok +
-          '<div><b>' + (nuevos.length > 1 ? '¡Tenés ' + nuevos.length + ' pedidos confirmados!' : '¡Tu pedido está confirmado!') + '</b>' +
-          '<span>Tocá para ver el estado en Mi perfil</span></div>' +
-          '<button class="x" onclick="event.stopPropagation();cerrarAvisoConfirmado()" aria-label="Cerrar aviso">' + ICO.close + '</button></div>';
-      } else { banner.style.display = "none"; }
-    }
   }).catch(function(){});
 }
 function marcarConfirmadosVistos(data) {
@@ -2611,15 +2597,67 @@ function marcarConfirmadosVistos(data) {
   _setVistos(vistos);
   var badge = document.getElementById("nav-badge");
   if (badge) badge.style.display = "none";
-  var banner = document.getElementById("aviso-confirmado");
-  if (banner) banner.style.display = "none";
 }
-function cerrarAvisoConfirmado() {
-  if (!currentSocio) return;
-  sb("pedidos?socio_id=eq." + currentSocio.id + "&estado=eq.confirmado&archivado=not.eq.true", "GET").then(function(data) {
-    marcarConfirmadosVistos(data || []);
+/* ===== TU PEDIDO (tarjeta del inicio) ===== */
+function escTxt(t) { return String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+/* El panel guarda la fecha de envio como se escribe: se toma el dia tal cual, sin convertir husos */
+function ymdEnvio(p) { return p.fecha_envio ? String(p.fecha_envio).slice(0, 10) : ""; }
+function diaLargo(ymd) { var d = fechaLocal(ymd); return d.toLocaleDateString("es-AR", {weekday:"long"}) + " " + d.getDate() + "/" + (d.getMonth() + 1); }
+function diaElegido(p) {
+  var partes = String(p.instrucciones || "").split("📅 Día de entrega: ");
+  if (partes.length < 2) return null;
+  var txt = partes[partes.length - 1].split("·")[0].trim();
+  if (!txt || txt === "a confirmar") return null;
+  var m = txt.match(/^(.*?)\s*(\d{1,2}:\d{2}) a (\d{1,2}:\d{2}) hs$/);
+  return m ? { dia: m[1].trim(), franja: ", de " + m[2] + " a " + m[3] + " hs" } : { dia: txt, franja: "" };
+}
+function vistaPedido(p) {
+  var hoy = ymdLocal(new Date()), envio = ymdEnvio(p), el = diaElegido(p), franja = el ? el.franja : "";
+  if (p.estado === "entregado") return { paso: 4, titulo: "¡Entregado!", detalle: "¡Que lo disfrutes!" };
+  if (p.estado === "en_envio" || p.estado === "enviado") return { paso: 3, titulo: "Va en camino", detalle: "Tu pedido ya salió." };
+  if (p.estado === "confirmado") {
+    if (!envio) return { paso: 2, titulo: "Confirmado", detalle: "Día de entrega a confirmar." };
+    if (envio === hoy) return { paso: 2, titulo: "¡Sale hoy!", detalle: "Te llega hoy" + franja + "." };
+    if (envio < hoy) return { paso: 2, titulo: "Confirmado", detalle: "Estaba programado para el " + diaLargo(envio) + "." };
+    return { paso: 2, titulo: "Confirmado", detalle: "Llega el " + diaLargo(envio) + franja + "." };
+  }
+  return { paso: 1, titulo: "Recibido", detalle: el ? "Elegiste " + el.dia + franja + ". Acá vas a ver la confirmación." : "Día de entrega a confirmar. Lo vas a ver acá." };
+}
+/* En curso se muestra siempre; entregado, solo el dia de la entrega */
+function vaEnElInicio(p) {
+  if (p.es_solicitud || p.estado === "cancelado" || p.origen === "membresia") return false;
+  if (p.estado === "entregado") return ymdEnvio(p) === ymdLocal(new Date());
+  return true;
+}
+function tarjetaPedido(p) {
+  var v = vistaPedido(p);
+  var fecha = p.created_at ? new Date(p.created_at).toLocaleDateString("es-AR", {day:"2-digit", month:"2-digit"}) : "";
+  return '<button type="button" class="tp" onclick="goScreen(\'pedidos\')">' +
+    '<span class="tp-h"><span>Tu pedido</span><span>' + (fecha ? "del " + fecha : "") + '</span></span>' +
+    '<b>' + v.titulo + '</b><span class="tp-d">' + escTxt(v.detalle) + '</span>' +
+    '<span class="tp-pasos">' + ["Recibido", "Confirmado", "En camino", "Entregado"].map(function(n, i){ return '<i class="' + (i < v.paso ? "on" : "") + '">' + n + '</i>'; }).join("") + '</span>' +
+    '</button>';
+}
+var _tpTurno = 0;
+function cargarTuPedido() {
+  var cont = document.getElementById("tu-pedido");
+  var turno = ++_tpTurno;
+  if (!currentSocio) { cont.innerHTML = ""; cont.style.display = "none"; return; }
+  var id = currentSocio.id;
+  sb("pedidos?socio_id=eq." + id + "&archivado=not.eq.true&select=id,created_at,estado,fecha_envio,instrucciones,es_solicitud,origen&order=created_at.desc&limit=15", "GET").then(function(data) {
+    if (turno !== _tpTurno || !currentSocio || currentSocio.id !== id || !Array.isArray(data)) return;
+    var lista = data.filter(vaEnElInicio);
+    cont.innerHTML = lista.map(tarjetaPedido).join("");
+    cont.style.display = lista.length ? "block" : "none";
   }).catch(function(){});
 }
+/* Al volver a la app (queda abierta en el celular) se actualiza el estado */
+document.addEventListener("visibilitychange", function() {
+  if (document.visibilityState !== "visible" || !currentSocio) return;
+  cargarTuPedido();
+  chequearConfirmados();
+  if (document.getElementById("s-pedidos").classList.contains("active")) loadMisPedidos();
+});
 
 /* Repetir pedido: se arma el carrito con el catálogo de HOY (precios actuales, solo lo que sigue disponible)
    y se le avisa al socio qué se sacó o se ajustó */
@@ -2783,7 +2821,7 @@ function goScreen(name) {
   if (name === "pedidos") loadMisPedidos();
 
   // Al volver al shop, mostrar dashboard
-  if (name === "shop") goDash();
+  if (name === "shop") { goDash(); cargarTuPedido(); }
 
   document.getElementById("main").scrollTop = 0;
 }
