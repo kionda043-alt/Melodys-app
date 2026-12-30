@@ -1612,7 +1612,7 @@ function abrirModalSocio(s){
   document.getElementById("ms2-titulo").textContent=s?"Editar socio":"Nuevo socio";
   document.getElementById("ms2-nombre").value=s?(s.nombre||""):"";
   document.getElementById("ms2-username").value=s?(s.username||""):"";
-  document.getElementById("ms2-password").value=s?(s.password||""):"";
+  document.getElementById("ms2-password").value="";document.getElementById("ms2-password").placeholder=s?"Dejar vacío para no cambiarla":"";
   document.getElementById("ms2-tel").value=s?s.telefono||"":"";
   document.getElementById("ms2-email").value=s?s.email||"":"";
   document.getElementById("ms2-dir").value=s?s.direccion||"":"";
@@ -1634,11 +1634,11 @@ function guardarSocio2(){
   var nombre=document.getElementById("ms2-nombre").value.trim();
   var username=document.getElementById("ms2-username").value.trim().toLowerCase();
   var password=document.getElementById("ms2-password").value;
-  if(!nombre||!username||!password){toast("Nombre, usuario y contraseña son requeridos","error");return;}
+  if(!nombre||!username||(!id&&!password)){toast("Nombre, usuario y contraseña son requeridos","error");return;}
   var dup=(allSocios||[]).find(function(x){return String(x.id)!==String(id)&&String(x.username||"").toLowerCase()===username;});
   if(dup){toast("El usuario \""+username+"\" ya lo usa "+(dup.nombre||"otro socio"),"error");return;}
   var mT=document.getElementById("ms2-mem-tipo").value;var mI=document.getElementById("ms2-mem-inicio").value;var mV=document.getElementById("ms2-mem-vence").value;
-  var datos={nombre:nombre,username:username,password:password,telefono:document.getElementById("ms2-tel").value,email:document.getElementById("ms2-email").value,direccion:document.getElementById("ms2-dir").value,lista_precios:parseInt(document.getElementById("ms2-lista").value)||1,reprocann:document.getElementById("ms2-reprocann").value==="true",membresia_tipo:mT?parseInt(mT):null,membresia_inicio:mI||null,membresia_vence:mV||null,activo:true};
+  var datos={nombre:nombre,username:username,telefono:document.getElementById("ms2-tel").value,email:document.getElementById("ms2-email").value,direccion:document.getElementById("ms2-dir").value,lista_precios:parseInt(document.getElementById("ms2-lista").value)||1,reprocann:document.getElementById("ms2-reprocann").value==="true",membresia_tipo:mT?parseInt(mT):null,membresia_inicio:mI||null,membresia_vence:mV||null,activo:true};
   /* Membresía nueva o cambiada: toma las entregas del tipo actual. Si no cambió, se respeta la del socio. */
   var o=_socioOrig;
   var cambio=mT&&(!o||parseInt(o.membresia_tipo)!==parseInt(mT)||String(o.membresia_inicio||"").slice(0,10)!==mI);
@@ -1649,6 +1649,8 @@ function guardarSocio2(){
     if(esNueva){datos.membresia_entregas_usadas=0;datos.membresia_pago_pendiente=true;datos.membresia_monto_usd=pl?(parseFloat(pl.precio_usd)||0):null;}
   }
   if(!mT){datos.membresia_pago_pendiente=false;}
+  /* La contraseña solo se manda si se escribió una nueva: la base no la guarda a la vista */
+  if(password)datos.password=password;
   var prom=id?sbChk("socios?id=eq."+id,"PATCH",datos):sbChk("socios","POST",datos);
   prom.then(function(r){
     if(!r||!r.length)throw new Error("Supabase no aplicó el cambio (0 filas). Puede ser un permiso de la tabla socios");
