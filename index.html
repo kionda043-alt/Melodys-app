@@ -1860,44 +1860,9 @@ function cargarDiasEnvioSocio() {
   diasEnvio = JSON.parse(JSON.stringify(DIAS_ENVIO_DEFAULT));
 }
 function _minSemana(dow, hora) { return (dow||0)*1440 + (hora||0)*60; }
-/* Minuto de la semana en hora de Argentina, aunque el celular del socio tenga otra zona horaria */
-function ahoraSemana() {
-  var d = new Date(Date.now() - 3*3600000);
-  return d.getUTCDay()*1440 + d.getUTCHours()*60 + d.getUTCMinutes();
-}
-function diasEnvioActivos() { return diasEnvio.filter(function(d){ return d.activo !== false; }); }
-function pedidosCerrados() { return diasEnvioActivos().every(diaEnvioBloqueado); }
-function textoCerrados() {
-  var nm = ahoraSemana(), mejor = null, falta = 10080;
-  diasEnvioActivos().forEach(function(d){
-    var f = (_minSemana(d.reabre_dow, d.reabre_hora) - nm + 10080) % 10080;
-    if (f < falta) { falta = f; mejor = d; }
-  });
-  var dias = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
-  return "Los pedidos están cerrados." + (mejor ? " Abren de nuevo el " + dias[mejor.reabre_dow] + " a las " + mejor.reabre_hora + " hs." : "");
-}
-/* No se puede confirmar sin un día de entrega abierto */
-function chequearDia() {
-  actualizarDiasDisponibles();
-  if (pedidosCerrados()) { avisar(textoCerrados()); return false; }
-  if (!diasEnvioActivos().some(function(d){ return d.id === selectedDia && !diaEnvioBloqueado(d); })) {
-    showToast("Elegí qué día lo recibís", "err");
-    document.getElementById("dia-opts").scrollIntoView({ block: "center" });
-    return false;
-  }
-  return true;
-}
-/* Trae los días de la base justo antes de grabar, por si el admin los cambió con la app abierta */
-function revalidarDias() {
-  return sb("configuracion?id=eq.1", "GET").then(function(d) {
-    if (!d || !d[0]) throw new Error("sin datos");
-    configData.dias_envio = d[0].dias_envio;
-    renderDiasEnvio();
-    return [];
-  });
-}
 function diaEnvioBloqueado(d) {
-  var nm = ahoraSemana();
+  var now = new Date();
+  var nm = now.getDay()*1440 + now.getHours()*60 + now.getMinutes();
   var c = _minSemana(d.corte_dow, d.corte_hora);
   var r = _minSemana(d.reabre_dow, d.reabre_hora);
   return c < r ? (nm >= c && nm < r) : (nm >= c || nm < r);
@@ -1910,7 +1875,7 @@ function renderDiasEnvio() {
   cont.innerHTML = activos.map(function(d){
     var bloq = diaEnvioBloqueado(d);
     var hs = (d.desde||"") + " a " + (d.hasta||"") + " hs";
-    return '<button type="button" class="dia-opt' + (bloq?" disabled":"") + (selectedDia === d.id && !bloq ? " active" : "") + '" id="dia-' + d.id + '" onclick="setDia(' + d.id + ',this)"><b>' + d.nombre + '</b><small>' + hs + '</small></button>';
+    return '<button type="button" class="dia-opt' + (bloq?" disabled":"") + '" id="dia-' + d.id + '" onclick="setDia(' + d.id + ',this)"><b>' + d.nombre + '</b><small>' + hs + '</small></button>';
   }).join("");
   actualizarDiasDisponibles();
 }
@@ -1927,15 +1892,8 @@ function actualizarDiasDisponibles() {
   });
   var aviso = document.getElementById("dia-aviso");
   if (aviso) {
-    if (!algunoLibre) { aviso.style.display = "block"; aviso.textContent = textoCerrados(); }
+    if (!algunoLibre) { aviso.style.display = "block"; aviso.textContent = "Hacé tu pedido igual: el día de entrega te lo confirmamos."; }
     else { aviso.style.display = "none"; }
-  }
-  algunoLibre = !pedidosCerrados();
-  var btn = document.getElementById("confirm-btn");
-  if (btn && btn.textContent !== "Enviando..." && btn.textContent !== "Verificando stock...") {
-    btn.disabled = !algunoLibre;
-    btn.textContent = algunoLibre ? "Confirmar pedido" : "Pedidos cerrados";
-    btn.style.opacity = "";
   }
 }
 function setDia(id, el) {
@@ -1987,8 +1945,6 @@ function confirmarPedido() {
     showToast("Mínimo " + minBC + "g de bajas o " + minAC + "g de altas para confirmar", "err");
     return;
   }
-
-  if (!chequearDia()) return;
 
   // Si hay flores, ofrecer subdividir
   var totalGrFlores = floresCarrito.reduce(function(a,i){return a+i.grams;},0);
@@ -2076,7 +2032,7 @@ function procesarPedido() {
   var btn0 = document.getElementById("confirm-btn");
   btn0.disabled = true;
   btn0.textContent = "Verificando stock...";
-  Promise.all([revalidarStock(), revalidarPromos(), revalidarMembresia(), revalidarDias()]).then(function(r) {
+  Promise.all([revalidarStock(), revalidarPromos(), revalidarMembresia()]).then(function(r) {
     var problemas = r[0].concat(r[1]).concat(r[2]);
     if (problemas.length) {
       btn0.disabled = false;
@@ -2085,10 +2041,6 @@ function procesarPedido() {
       mostrarAvisoStock(problemas);
       return;
     }
-    btn0.disabled = false;
-    btn0.textContent = "Confirmar pedido";
-    btn0.style.opacity = "";
-    if (!chequearDia()) { goScreen("cart"); return; }
     enviarPedido();
   }).catch(function() {
     btn0.disabled = false;
@@ -2234,7 +2186,9 @@ function enviarPedido() {
   // Armar instrucciones con email, dia de entrega y subdivision
   var instBase = document.getElementById("input-inst").value.trim();
   var instExtra = [];
-  if (selectedDia) { var dSel = diasEnvio.find(function(x){ return x.id === selectedDia; }); if (dSel) instExtra.push("📅 Día de entrega: " + dSel.nombre + " " + (dSel.desde||"") + " a " + (dSel.hasta||"") + " hs"); }
+  /* El pedido entra siempre: si no hay un día abierto elegido, la entrega queda a confirmar */
+  var dSel = diasEnvio.find(function(x){ return x.id === selectedDia && x.activo !== false && !diaEnvioBloqueado(x); });
+  instExtra.push("📅 Día de entrega: " + (dSel ? dSel.nombre + " " + (dSel.desde||"") + " a " + (dSel.hasta||"") + " hs" : "a confirmar"));
   if (subdivPersonas && subdivPersonas.length) {
     var rep = subdivPersonas.map(function(p){ return p.nombre + " (" + p.gramos + "g)"; }).join(", ");
     instExtra.push("👥 Subdivisión flores: " + rep);
@@ -2271,10 +2225,7 @@ function enviarPedido() {
     btn.disabled = false;
     btn.textContent = "Confirmar pedido";
     var m = (e && e.message) || "";
-    if (m.indexOf("PEDIDOS_CERRADOS:") === 0) {
-      avisar(m.replace("PEDIDOS_CERRADOS:", "").trim());
-      goScreen("cart");
-    } else if (m.indexOf("SIN_STOCK:") === 0) {
+    if (m.indexOf("SIN_STOCK:") === 0) {
       avisar("Algo cambió mientras armabas el pedido:\n" +
         m.replace("SIN_STOCK:", "").split(". ").map(function(x){ return x.replace(/\.$/, "").trim(); }).filter(function(x){ return x; }).map(function(x){ return "• " + x; }).join("\n") +
         "\nAjustá el carrito y volvé a confirmar.");
